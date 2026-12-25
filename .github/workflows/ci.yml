@@ -50,5 +50,10 @@ jobs:
           context: .
           push: false
           tags: waxtan:${{ github.sha }}
+          # Sans attestation de provenance : sinon Docker emballe l'image dans
+          # un index, qu'ECR ne sait pas analyser et que la règle de ménage
+          # (images sans étiquette) casserait.
+          provenance: false
+          sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max

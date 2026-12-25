@@ -34,6 +34,11 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
 
+# Correctifs de sécurité d'Alpine : l'image Node de base peut avoir quelques
+# jours ou semaines de retard sur les correctifs (openssl, zlib...).
+# On applique les derniers dans l'image qui part en production.
+RUN apk upgrade --no-cache
+
 # Utilisateur sans privilèges : l'app ne tourne pas en root
 RUN addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
