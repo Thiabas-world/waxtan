@@ -51,9 +51,52 @@ jobs:
           push: false
           tags: waxtan:${{ github.sha }}
           # Sans attestation de provenance : sinon Docker emballe l'image dans
-          # un index, qu'ECR ne sait pas analyser et que la règle de ménage
-          # (images sans étiquette) casserait.
+          # un index, et l'analyse de vulnérabilités d'ECR ne trouve rien
+          # sous l'étiquette de l'image.
           provenance: false
           sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  envoyer:
+    name: Envoi dans ECR
+    runs-on: ubuntu-latest
+    needs: docker
+    # Seulement après une fusion dans main, jamais pour une pull request.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    # Le droit de demander un jeton OIDC à GitHub : donné à ce job seulement.
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Préparer Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Échange le jeton OIDC contre des identifiants AWS temporaires.
+      # Aucune clé : la variable ne contient que le nom (ARN) du rôle.
+      - name: Prendre le rôle AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_CI }}
+          aws-region: eu-north-1
+          mask-aws-account-id: true
+
+      - name: Se connecter à ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Reprend les couches du job précédent dans le cache, puis envoie.
+      - name: Construire et envoyer l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/waxtan:${{ github.sha }}
+          provenance: false
+          sbom: false
+          cache-from: type=gha

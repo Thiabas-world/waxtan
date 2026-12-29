@@ -19,3 +19,8 @@ output "ecr_url" {
   description = "Adresse du dépôt ECR, où la CI enverra l'image"
   value       = aws_ecr_repository.app.repository_url
 }
+
+output "ci_role_arn" {
+  description = "Rôle que la CI prend avec OIDC"
+  value       = aws_iam_role.ci.arn
+}
