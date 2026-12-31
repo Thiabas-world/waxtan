@@ -243,7 +243,7 @@ export default function Home() {
         <section className={styles.section}>
           <h6 className={styles.eyebrow}>Le problème</h6>
           <h2 className={styles.sectionTitle}>
-            Tu connais ton métier. Mais le jour J, les mots ne viennent pas.
+            Tu connais ton métier. Mais le jour J, rien ne sort.
           </h2>
           <div className={styles.problems}>
             {problems.map(({ Icon, title, text }) => (
