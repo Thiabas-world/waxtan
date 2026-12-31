@@ -25,3 +25,15 @@ variable "github_depot_sub" {
   # Obtenu avec : gh api repos/Thiabas-world/waxtan/actions/oidc/customization/sub
   default = "repo:Thiabas-world@259090175/waxtan@1402372324"
 }
+
+variable "type_instance" {
+  description = "Taille du serveur EC2"
+  type        = string
+  default     = "t3.micro" # 2 vCPU, 1 Go de mémoire
+}
+
+variable "image_tag" {
+  description = "Image à faire tourner : le hash du commit, visible dans ECR"
+  type        = string
+  default     = "9c796477d7e8b27d2d02cbacd6f58f2372abd43c"
+}
