@@ -100,3 +100,52 @@ jobs:
           provenance: false
           sbom: false
           cache-from: type=gha
+
+  deployer:
+    name: Déploiement
+    runs-on: ubuntu-latest
+    # Si l'envoi est sauté (pull request), ce job est sauté aussi.
+    needs: envoyer
+
+    permissions:
+      id-token: write
+
+    # Un seul déploiement à la fois.
+    concurrency:
+      group: deploiement
+
+    steps:
+      - name: Prendre le rôle AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_CI }}
+          aws-region: eu-north-1
+          mask-aws-account-id: true
+
+      - name: Installer l'image sur le serveur
+        run: |
+          serveur=$(aws ec2 describe-instances \
+            --filters Name=tag:Name,Values=waxtan-serveur Name=instance-state-name,Values=running \
+            --query "Reservations[].Instances[].InstanceId" --output text)
+          if [ -z "$serveur" ]; then
+            echo "::error::Le serveur est éteint. Allumez-le, puis relancez ce job."
+            exit 1
+          fi
+
+          commande=$(aws ssm send-command \
+            --document-name waxtan-deployer \
+            --instance-ids "$serveur" \
+            --parameters "ImageTag=$GITHUB_SHA" \
+            --query Command.CommandId --output text)
+
+          # Attend la fin (100 s au plus). Le vrai verdict est lu juste après.
+          aws ssm wait command-executed --command-id "$commande" --instance-id "$serveur" || true
+          lire() {
+            aws ssm get-command-invocation --command-id "$commande" --instance-id "$serveur" \
+              --query "$1" --output text
+          }
+          lire StandardOutputContent
+          lire StandardErrorContent
+          statut=$(lire Status)
+          echo "Résultat : $statut"
+          [ "$statut" = "Success" ]
