@@ -24,3 +24,13 @@ output "ci_role_arn" {
   description = "Rôle que la CI prend avec OIDC"
   value       = aws_iam_role.ci.arn
 }
+
+output "serveur_id" {
+  description = "Identifiant du serveur EC2"
+  value       = aws_instance.serveur.id
+}
+
+output "site_url" {
+  description = "Adresse provisoire de Waxtan (HTTP, change si le serveur est remplacé)"
+  value       = "http://${aws_instance.serveur.public_ip}"
+}
